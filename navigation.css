@@ -7,6 +7,7 @@
 html.full-viewport-map, 
 body.full-viewport-map {
     height: 100vh;
+    height: 100dvh;
     width: 100vw;
     margin: 0;
     padding: 0;
@@ -1310,6 +1311,8 @@ body.full-viewport-map header {
     left: 0;
     right: 0;
     bottom: 0;
+    height: 100vh;
+    height: 100dvh;
     background: rgba(0, 0, 0, 0.7);
     z-index: 2001;
     display: none;
@@ -1330,7 +1333,8 @@ body.full-viewport-map header {
     border-radius: 16px;
     width: 100%;
     max-width: 600px;
-    max-height: 85vh;
+    max-height: 70vh;
+    max-height: 70dvh;
     display: flex;
     flex-direction: column;
     box-shadow: var(--shadow-2xl);
@@ -1382,6 +1386,9 @@ body.full-viewport-map header {
 .info-modal-body {
     padding: var(--space-24);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    min-height: 0;
     color: var(--color-text);
 }
 
@@ -1434,6 +1441,10 @@ body.full-viewport-map header {
 }
 
 @media (max-width: 768px) {
+    .info-modal-content {
+        max-height: 62vh;
+        max-height: 65dvh;
+    }
     .info-modal-header {
         padding: var(--space-16) var(--space-20);
     }
