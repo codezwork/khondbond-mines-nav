@@ -1417,6 +1417,22 @@ body.full-viewport-map header {
     line-height: var(--line-height-normal);
 }
 
+.info-modal-footer {
+    padding: var(--space-12) var(--space-24);
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--color-background);
+    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.info-modal-footer p {
+    margin: 0;
+}
+
 @media (max-width: 768px) {
     .info-modal-header {
         padding: var(--space-16) var(--space-20);
@@ -1426,6 +1442,9 @@ body.full-viewport-map header {
     }
     .info-modal-body {
         padding: var(--space-16);
+    }
+    .info-modal-footer {
+        padding: var(--space-12) var(--space-20);
     }
 }
 

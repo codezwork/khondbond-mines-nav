@@ -5,15 +5,15 @@
 const contactData = {
     "Departments": [
         {
-            "name": "Gedela V Satyanarayana",
-            "phone": "+917763807795",
-            "displayPhone": "+91-776-380-7795",
+            "name": "Rajeev Kumar",
+            "phone": "+919234612778",
+            "displayPhone": "+91-923-461-2778",
             "description": "Chief Khondbond"
         },
         {
-            "name": "Rajesh Kumar",
-            "phone": "+917033094900",
-            "displayPhone": "+91-703-309-4900",
+            "name": "Braj Binod Kumar",
+            "phone": "+919234612749",
+            "displayPhone": "+91-923-461-2749",
             "description": "Head (Mining Operations)"
         },
         {
@@ -23,9 +23,9 @@ const contactData = {
             "description": "Head Equipment Maintenance"
         },
         {
-            "name": "Vijay Shankar",
-            "phone": "+919040083963",
-            "displayPhone": "+91-904-008-3963",
+            "name": "Shashi Ranjan",
+            "phone": "+919263636658",
+            "displayPhone": "+91-926-363-6658",
             "description": "Head Wet Processing O&M Khondbond"
         },
         {
