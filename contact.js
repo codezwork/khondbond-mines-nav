@@ -17,9 +17,9 @@ const contactData = {
             "description": "Head (Mining Operations)"
         },
         {
-            "name": "Garav Vikram Singh",
-            "phone": "+919776579999",
-            "displayPhone": "+91-977-657-9999",
+            "name": "Krishna Mohan",
+            "phone": "+919263187430",
+            "displayPhone": "+91-926-318-7430",
             "description": "Head Equipment Maintenance"
         },
         {
@@ -53,10 +53,10 @@ const contactData = {
             "description": "Sr.Area Manager (Drilling & Blasting)"
         },
         {
-            "name": "Asit Kumar Nayak",
-            "phone": "+917064423722",
-            "displayPhone": "+91-706-442-3722",
-            "description": "Sr. Area Manager Plant Operations"
+            "name": "Tapas Ranjan Pattnaik",
+            "phone": "+919238306013",
+            "displayPhone": "+91-923-830-6013",
+            "description": "Area Manager Plant Operations"
         },
         {
             "name": "Anuj Kumar",
