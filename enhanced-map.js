@@ -5,7 +5,7 @@ let mineMap;
 let userMarker;
 let watchId = null;
 let currentGeoJSON = null;
-let lmvFeatures = []; 
+let roadNetwork = null; // Built from the KML road lines, used for routing
 
 window.navState = {
     isActive: false,
@@ -76,7 +76,7 @@ function loadAndParseKML(kmlUrl) {
                 f.properties._label = f.properties.name || '';
                 if (name === '0') f.properties._label = '';
 
-                // 1. Functional Routes (Hide labels & tag for Turf.js)
+                // 1. Old combined LMV Routes 1-8 (no longer used for routing, kept hidden)
                 if (name.includes('LMV ROUTE') && /[0-9]/.test(name)) {
                     f.properties._customStyle = 'hidden_functional';
                     f.properties._label = ''; 
@@ -108,10 +108,11 @@ function loadAndParseKML(kmlUrl) {
                 // 7. Other Lines
                 else if (geomType.includes('LineString')) {
                     f.properties._customStyle = 'other_line';
+                    if (ROAD_NAMES.includes(name)) f.properties._label = ''; // The place marker already shows the name
                 }
             });
 
-            lmvFeatures = currentGeoJSON.features.filter(f => f.properties._customStyle === 'hidden_functional');
+            roadNetwork = buildRoadNetwork(currentGeoJSON.features);
 
             mineMap.addSource('kml-data', {
                 type: 'geojson',
@@ -362,46 +363,153 @@ function updateUserMarker(lng, lat) {
     }
 }
 
-function calculateTurfRoute() {
-    if (!lmvFeatures.length || !window.navState.userLocation || !window.navState.destination) return;
+// --- ROAD NETWORK ROUTING ---
+// Splits the drawn road lines wherever they meet, so a trip can turn from one road onto another.
+// To add a road: draw a line in the KML that touches the network, then add its name to ROAD_NAMES.
+const ROAD_NAMES = ['I-MAC', '16C ROAD']; // "LMV M route" lines are always included
+const JUNCTION_TOLERANCE_KM = 0.005; // Lines meeting within 5 m are treated as connected
 
-    const userPt = turf.point(window.navState.userLocation);
-    const destPt = turf.point(window.navState.destination);
+function isRoadFeature(feature) {
+    if (!feature.geometry || feature.geometry.type !== 'LineString') return false;
+    const name = (feature.properties.name || '').trim().toUpperCase();
+    return name.includes('LMV M ROUTE') || ROAD_NAMES.includes(name);
+}
 
-    let closestToUser = null;
-    let closestToDest = null;
-    let bestLineToUse = null;
-    let bestTotalScore = Infinity; 
+function buildRoadNetwork(features) {
+    const roads = features.filter(isRoadFeature);
+    const roadEnds = roads.flatMap(road => {
+        const coords = road.geometry.coordinates;
+        return [coords[0], coords[coords.length - 1]];
+    });
 
-    lmvFeatures.forEach(lineFeature => {
-        if(lineFeature.geometry.type === 'LineString') {
-            const snapU = turf.nearestPointOnLine(lineFeature, userPt);
-            const snapD = turf.nearestPointOnLine(lineFeature, destPt);
-            
-            const totalScore = snapU.properties.dist + snapD.properties.dist;
-            
-            if (totalScore < bestTotalScore) {
-                bestTotalScore = totalScore;
-                closestToUser = snapU;
-                closestToDest = snapD;
-                bestLineToUse = lineFeature; 
-            }
+    const nodes = [];
+    const nodeAt = coord => {
+        const existing = nodes.findIndex(n => turf.distance(n, coord) < JUNCTION_TOLERANCE_KM);
+        return existing !== -1 ? existing : nodes.push(coord) - 1;
+    };
+
+    const edges = [];
+    roads.forEach(road => {
+        const length = turf.length(road);
+
+        // Cut this road wherever another road starts or ends on it
+        const cuts = [0];
+        roadEnds
+            .map(end => turf.nearestPointOnLine(road, end).properties)
+            .filter(snap => snap.dist < JUNCTION_TOLERANCE_KM)
+            .map(snap => snap.location)
+            .sort((a, b) => a - b)
+            .forEach(location => {
+                const clearOfLastCut = location - cuts[cuts.length - 1] > JUNCTION_TOLERANCE_KM;
+                if (clearOfLastCut && length - location > JUNCTION_TOLERANCE_KM) cuts.push(location);
+            });
+        cuts.push(length);
+
+        for (let i = 0; i < cuts.length - 1; i++) {
+            const line = turf.lineSliceAlong(road, cuts[i], cuts[i + 1]);
+            const coords = line.geometry.coordinates;
+            edges.push({
+                line,
+                length: turf.length(line),
+                from: nodeAt(coords[0]),
+                to: nodeAt(coords[coords.length - 1])
+            });
         }
     });
 
-    if (!closestToUser || !closestToDest || !bestLineToUse) return;
+    return { nodes, edges };
+}
+
+function snapToNetwork(network, coord) {
+    let best = null;
+    network.edges.forEach(edge => {
+        const snap = turf.nearestPointOnLine(edge.line, coord);
+        if (!best || snap.properties.dist < best.dist) {
+            best = {
+                edge,
+                coord: snap.geometry.coordinates,
+                dist: snap.properties.dist,
+                along: Math.min(snap.properties.location, edge.length)
+            };
+        }
+    });
+    return best;
+}
+
+// Coordinates along an edge between two distances, in the direction of travel
+function sliceEdge(edge, start, stop) {
+    if (Math.abs(start - stop) < 1e-6) return [];
+    const coords = turf.lineSliceAlong(edge.line, Math.min(start, stop), Math.max(start, stop)).geometry.coordinates;
+    return start <= stop ? coords : coords.slice().reverse();
+}
+
+// Shortest drive between two snapped points (Dijkstra). Returns null if the roads don't connect.
+function findShortestRoute(network, start, end) {
+    const dist = network.nodes.map(() => Infinity);
+    const pathTo = network.nodes.map(() => []);
+    const visited = new Set();
+
+    const reach = (node, distance, path) => {
+        if (distance < dist[node]) {
+            dist[node] = distance;
+            pathTo[node] = path;
+        }
+    };
+
+    reach(start.edge.from, start.along, [[start.edge, start.along, 0]]);
+    reach(start.edge.to, start.edge.length - start.along, [[start.edge, start.along, start.edge.length]]);
+
+    while (true) {
+        let current = -1;
+        dist.forEach((d, i) => {
+            if (!visited.has(i) && d < Infinity && (current === -1 || d < dist[current])) current = i;
+        });
+        if (current === -1) break;
+        visited.add(current);
+
+        network.edges.forEach(edge => {
+            const distance = dist[current] + edge.length;
+            if (edge.from === current) reach(edge.to, distance, [...pathTo[current], [edge, 0, edge.length]]);
+            if (edge.to === current) reach(edge.from, distance, [...pathTo[current], [edge, edge.length, 0]]);
+        });
+    }
+
+    const options = [
+        { distance: dist[end.edge.from] + end.along, path: [...pathTo[end.edge.from], [end.edge, 0, end.along]] },
+        { distance: dist[end.edge.to] + end.edge.length - end.along, path: [...pathTo[end.edge.to], [end.edge, end.edge.length, end.along]] }
+    ];
+    if (start.edge === end.edge) {
+        options.push({ distance: Math.abs(start.along - end.along), path: [[start.edge, start.along, end.along]] });
+    }
+
+    const best = options.reduce((a, b) => (b.distance < a.distance ? b : a));
+    if (best.distance === Infinity) return null;
+
+    const middle = best.path.flatMap(([edge, from, to]) => sliceEdge(edge, from, to));
+    return { distance: best.distance, coordinates: [start.coord, ...middle, end.coord] };
+}
+
+function calculateTurfRoute() {
+    if (!roadNetwork || !roadNetwork.edges.length || !window.navState.userLocation || !window.navState.destination) return;
 
     try {
-        const slicedRoute = turf.lineSlice(closestToUser, closestToDest, bestLineToUse);
-        slicedRoute.properties.routeType = 'main';
+        const start = snapToNetwork(roadNetwork, window.navState.userLocation);
+        const end = snapToNetwork(roadNetwork, window.navState.destination);
+        const route = findShortestRoute(roadNetwork, start, end);
 
-        const offRoadToUser = turf.lineString([window.navState.userLocation, closestToUser.geometry.coordinates], { routeType: 'dashed' });
-        const offRoadToDest = turf.lineString([closestToDest.geometry.coordinates, window.navState.destination], { routeType: 'dashed' });
+        if (!route) {
+            console.warn("No connected road between the user and the destination");
+            mineMap.getSource('active-route').setData(turf.featureCollection([]));
+            return;
+        }
 
-        const routeCollection = turf.featureCollection([slicedRoute, offRoadToUser, offRoadToDest]);
-        mineMap.getSource('active-route').setData(routeCollection);
+        const mainRoute = turf.lineString(route.coordinates, { routeType: 'main' });
+        const offRoadToUser = turf.lineString([window.navState.userLocation, start.coord], { routeType: 'dashed' });
+        const offRoadToDest = turf.lineString([end.coord, window.navState.destination], { routeType: 'dashed' });
+
+        mineMap.getSource('active-route').setData(turf.featureCollection([mainRoute, offRoadToUser, offRoadToDest]));
     } catch (e) {
-        console.warn("Turf slicing skipped a frame to prevent crash", e);
+        console.warn("Routing skipped a frame to prevent crash", e);
     }
 }
 

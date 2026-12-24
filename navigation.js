@@ -115,10 +115,19 @@ function loadDefaultLocationsSpeechBubble() {
     
     const defaultLocations = [
         {
-            name: "Admin Complex",
-            description: "Central Administration & Management Center",
-            latitude: 21.9308,
-            longitude: 85.3810,
+            name: "i-mac",
+            description: "Iron ore Mining Administrative Complex",
+            latitude: 21.958775,
+            longitude: 85.389939,
+            icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="15" fill="currentColor">
+            <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3 0 498.7 13.3 512 29.7 512h388.6c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304h-91.4z"/>
+            </svg>`
+        },
+        {
+            name: "16C View Point",
+            description: "16C View Point",
+            latitude: 21.951414,
+            longitude: 85.389822,
             icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="15" fill="currentColor">
             <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3 0 498.7 13.3 512 29.7 512h388.6c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304h-91.4z"/>
             </svg>`
@@ -211,6 +220,15 @@ function loadDefaultLocationsSpeechBubble() {
             longitude: 85.381909,
             icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                 <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z"/>
+            </svg>`
+        },
+        {
+            name: "Admin Complex",
+            description: "Central Administration & Management Center",
+            latitude: 21.9308,
+            longitude: 85.3810,
+            icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="15" fill="currentColor">
+            <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3 0 498.7 13.3 512 29.7 512h388.6c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304h-91.4z"/>
             </svg>`
         }
     ];
